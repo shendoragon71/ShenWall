@@ -1,0 +1,46 @@
+
+name: Build ShenWall IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack project archive
+        run: |
+          unzip -o ShenWall_Xcode_Project.zip -d project
+          rm -rf ShenWall ShenWall.xcodeproj
+          cp -R project/ShenWall .
+          cp -R project/ShenWall.xcodeproj .
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project ShenWall.xcodeproj \
+            -scheme ShenWall \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ShenWall.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/ShenWall.xcarchive/Products/Applications/ShenWall.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -r "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa" Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShenWall-unsigned-IPA
+          path: ShenWall-unsigned.ipa
+          if-no-files-found: error
