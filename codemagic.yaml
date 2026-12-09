@@ -11,7 +11,7 @@ workflows:
     scripts:
       - name: Unpack ShenWall project
         script: |
-          /usr/bin/unzip -o ShenWall_Xcode_Project_fixed.zip -d project
+          /usr/bin/unzip -o ShenWall_Xcode_Project_fixed2.zip -d project
 
       - name: Build iOS archive
         script: |
