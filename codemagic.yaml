@@ -1,0 +1,37 @@
+
+workflows:
+  shenwall-ios:
+    name: ShenWall iOS Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Unpack ShenWall project
+        script: |
+          unzip -o ShenWall_Xcode_Project.zip -d project
+
+      - name: Build iOS archive
+        script: |
+          xcodebuild \
+            -project project/ShenWall.xcodeproj \
+            -scheme ShenWall \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/ShenWall.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p "$CM_BUILD_DIR/ipa/Payload"
+          cp -R "$CM_BUILD_DIR/ShenWall.xcarchive/Products/Applications/ShenWall.app" \
+            "$CM_BUILD_DIR/ipa/Payload/"
+          cd "$CM_BUILD_DIR/ipa"
+          zip -r "$CM_BUILD_DIR/ShenWall-unsigned.ipa" Payload
+
+    artifacts:
+      - $CM_BUILD_DIR/ShenWall-unsigned.ipa
