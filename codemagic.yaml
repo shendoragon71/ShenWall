@@ -32,10 +32,8 @@ workflows:
             "$CM_BUILD_DIR/ipa/Payload/"
           cd "$CM_BUILD_DIR/ipa"
           zip -r "$CM_BUILD_DIR/ShenWall-unsigned.ipa" Payload
+          zip -j "$CM_BUILD_DIR/ShenWall-download.zip" "$CM_BUILD_DIR/ShenWall-unsigned.ipa"
 
-        artifacts:
+    artifacts:
       - $CM_BUILD_DIR/ShenWall-unsigned.ipa
       - $CM_BUILD_DIR/ShenWall-download.zip
-        
-      
-
