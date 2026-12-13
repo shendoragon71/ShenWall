@@ -37,6 +37,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
+      - name: Validate archived app bundle
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/ShenWall.xcarchive/Products/Applications/ShenWall.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -x "$APP/$EXECUTABLE"
+          /usr/bin/file "$APP/$EXECUTABLE"
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
@@ -44,7 +54,11 @@ jobs:
           cp -R "$RUNNER_TEMP/ShenWall.xcarchive/Products/Applications/ShenWall.app" \
             "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa" Payload
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload \
+            "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa"
+          /usr/bin/unzip -t "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa"
+          /usr/bin/unzip -Z1 "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa" \
+            | /usr/bin/grep -Fx 'Payload/ShenWall.app/Info.plist'
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
