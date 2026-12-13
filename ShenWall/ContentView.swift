@@ -150,8 +150,8 @@ struct ContentView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(colorScheme == .dark ? 0.16 : 0.48), lineWidth: 0.8))
+        .modifier(AdaptiveGlassSurface(accent: accent.color, cornerRadius: 30))
+        .shadow(color: accent.color.opacity(colorScheme == .dark ? 0.14 : 0.08), radius: 18, y: 7)
     }
 
     private var homeScreen: some View {
@@ -190,8 +190,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                         .foregroundStyle(.white)
-                        .background(LinearGradient(colors: [accent.glow, accent.color], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .shadow(color: accent.color.opacity(0.30), radius: 15, y: 7)
+                        .modifier(AdaptivePrimaryActionSurface(accent: accent.color, glow: accent.glow))
                 }
                 .buttonStyle(.plain)
                 .disabled(library.isBusy)
@@ -544,12 +543,75 @@ private struct GlassPanel<Content: View>: View {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .modifier(AdaptiveGlassSurface(accent: accent, cornerRadius: 22))
+    }
+}
+
+private struct AdaptiveGlassSurface: ViewModifier {
+    let accent: Color
+    let cornerRadius: CGFloat
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .background(accent.opacity(0.035), in: shape)
+                .glassEffect(.regular.tint(accent.opacity(0.12)), in: shape)
+                .overlay {
+                    shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.8)
+                        .allowsHitTesting(false)
+                }
+        } else {
+            content
+                .background(.regularMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(accent.opacity(0.20), lineWidth: 0.8)
+                        .allowsHitTesting(false)
+                }
+        }
+        #else
+        content
+            .background(.regularMaterial, in: shape)
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(accent.opacity(0.20), lineWidth: 0.8)
+                shape.strokeBorder(accent.opacity(0.20), lineWidth: 0.8)
                     .allowsHitTesting(false)
             }
+        #endif
+    }
+}
+
+private struct AdaptivePrimaryActionSurface: ViewModifier {
+    let accent: Color
+    let glow: Color
+    private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .background(accent.opacity(0.12), in: shape)
+                .glassEffect(.regular.tint(accent.opacity(0.38)).interactive(), in: shape)
+                .overlay {
+                    shape.strokeBorder(.white.opacity(0.38), lineWidth: 0.8)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: glow.opacity(0.25), radius: 16, y: 7)
+        } else {
+            content
+                .background(LinearGradient(colors: [glow, accent], startPoint: .leading, endPoint: .trailing), in: shape)
+                .shadow(color: accent.opacity(0.30), radius: 15, y: 7)
+        }
+        #else
+        content
+            .background(LinearGradient(colors: [glow, accent], startPoint: .leading, endPoint: .trailing), in: shape)
+            .shadow(color: accent.opacity(0.30), radius: 15, y: 7)
+        #endif
     }
 }
 
