@@ -1,16 +1,27 @@
-# ShenWal — iOS starter
+# ShenWall
 
-Premium neon `.tendies` wallpaper manager concept.
+SwiftUI-приложение для импорта, проверки и локального хранения архивов обоев `.tendies` и ZIP. Интерфейс ShenWall оформлен в красной палитре; приложение поддерживает английский, немецкий, испанский, русский и упрощённый китайский языки.
 
-## Current MVP foundation
-- SwiftUI interface with blue/violet neon styling
-- System-language selection with Russian, English, German, Spanish and Simplified Chinese localizations
-- `.tendies` file import through the Files picker
-- Local list of imported files and basic file validation
-- Preview placeholder and diagnostics/settings screens
+## Возможности
 
-## Important limitation
-This starter does **not** implement PosterBoard installation, Escape, Airlift, private APIs, or sandbox bypasses. The successful KAMUI log proves that KAMUI's own Escape path worked on that device; it does not provide reusable code or authorization for another app. ShenWal's installation adapter must be implemented only against a documented, authorized interface or a separately verified integration method.
+- Выбор `.tendies` или `.zip` через системный файловый picker.
+- Проверка структуры ZIP, имён записей и безопасных ограничений размера до импорта.
+- Поиск характерных файлов-дескрипторов в оглавлении архива.
+- Локальная библиотека с восстановлением списка после перезапуска и удалением архивов.
+- Диагностика, журнал действий, настройки красной палитры, тактильного отклика и хранения журнала.
 
-## Open/build
-Create a new iOS App project in Xcode (SwiftUI, iOS 17+) named `ShenWal`, then add the files in `ShenWal/` to the app target. A Mac or hosted macOS build service is required to produce a signed IPA.
+Архив сохраняется в исходном виде в контейнере ShenWall. Содержимое не распаковывается. Проверка структуры не является криптографической проверкой каждого файла внутри архива.
+
+## Ограничение
+
+ShenWall импортирует и хранит файлы, но не применяет обои к системе. Интерфейс прямой установки на iOS в этой версии не реализован.
+
+## Открыть и собрать
+
+Откройте `ShenWall.xcodeproj` в Xcode и выберите схему `ShenWall`. Требуется iOS 17 или новее. Для сборки и подписи нужен Mac с Xcode.
+
+## Автоматическая сборка
+
+GitHub Actions запускает сборку при каждом push, pull request и вручную через **Actions → iOS build → Run workflow**. После успешной сборки workflow прикладывает артефакт `ShenWall-unsigned-IPA` с файлом `ShenWall-unsigned.ipa`.
+
+IPA собирается без подписи. Для установки на устройство и распространения потребуется отдельно настроить сертификат и provisioning profile. Данные подписи не хранятся в репозитории.

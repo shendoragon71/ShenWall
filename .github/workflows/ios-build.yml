@@ -1,26 +1,31 @@
-
-name: Build ShenWall IPA
+name: iOS build
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-15-intel
-
+    name: Build unsigned iOS app
+    runs-on: macos-15
     steps:
-      - name: Checkout repository
+      - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Unpack project archive
-        run: |
-          unzip -o ShenWall_Xcode_Project.zip -d project
-          rm -rf ShenWall ShenWall.xcodeproj
-          cp -R project/ShenWall .
-          cp -R project/ShenWall.xcodeproj .
+      - name: Show Xcode version
+        run: xcodebuild -version
 
-      - name: Build unsigned app
+      - name: Archive app
         run: |
+          set -euo pipefail
           xcodebuild \
             -project ShenWall.xcodeproj \
             -scheme ShenWall \
@@ -28,15 +33,18 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/ShenWall.xcarchive" \
+            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Package IPA
+      - name: Package unsigned IPA
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$RUNNER_TEMP/ShenWall.xcarchive/Products/Applications/ShenWall.app" "$RUNNER_TEMP/ipa/Payload/"
+          cp -R "$RUNNER_TEMP/ShenWall.xcarchive/Products/Applications/ShenWall.app" \
+            "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
-          zip -r "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa" Payload
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/ShenWall-unsigned.ipa" Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -44,3 +52,4 @@ jobs:
           name: ShenWall-unsigned-IPA
           path: ShenWall-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
